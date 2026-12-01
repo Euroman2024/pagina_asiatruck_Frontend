@@ -17,7 +17,8 @@ npm run dev                  # http://localhost:3001
 
 | Variable | Ejemplo | Uso |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `https://api.asiatruk.com` | Dirección del backend |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3000` (local) / `/api` (producción) | Dirección del backend que usa el navegador |
+| `BACKEND_URL` | `https://xxx.up.railway.app` | Solo producción: destino del proxy `/api` y llamadas desde el servidor |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | | Botón "Continuar con Google" (vacío = oculto) |
 | `NEXT_PUBLIC_STOCK_DESDE_PROFORMAS` | `1` | El stock es de solo lectura en el panel (lo controla el kárdex) |
 
