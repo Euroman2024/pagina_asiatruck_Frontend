@@ -1,9 +1,12 @@
 // En el navegador: NEXT_PUBLIC_API_URL ("/api" en producción, pasa por el proxy de next.config.ts).
 // En el servidor (páginas que se arman en Vercel) se llama directo al backend con BACKEND_URL.
-const API_URL =
+const API_URL = (
   typeof window === "undefined"
     ? (process.env.BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000")
-    : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000");
+    : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000")
+)
+  .trim()
+  .replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(
