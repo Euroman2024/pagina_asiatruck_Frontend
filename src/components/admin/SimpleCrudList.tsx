@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, avisoProformas, type ConSincronizacion } from "@/lib/api";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 
 interface Entity {
@@ -14,6 +14,7 @@ export function SimpleCrudList({ resource, label }: { resource: string; label: s
   const [items, setItems] = useState<Entity[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aEliminar, setAEliminar] = useState<Entity | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   async function load() {
     try {
@@ -29,8 +30,9 @@ export function SimpleCrudList({ resource, label }: { resource: string; label: s
   }, []);
 
   async function eliminar(item: Entity) {
-    await api.delete(`/${resource}/${item.id}`);
+    const respuesta = await api.delete<ConSincronizacion>(`/${resource}/${item.id}`);
     setItems((prev) => prev?.filter((i) => i.id !== item.id) ?? null);
+    setAviso(avisoProformas(respuesta, `En proformas "${item.nombre}" sigue activa: desactívala allá cuando el sistema esté encendido.`));
   }
 
   return (
@@ -46,6 +48,11 @@ export function SimpleCrudList({ resource, label }: { resource: string; label: s
       </div>
 
       {error ? <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p> : null}
+      {aviso ? (
+        <p role="status" className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {aviso}
+        </p>
+      ) : null}
 
       {!items ? (
         <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">Cargando...</p>

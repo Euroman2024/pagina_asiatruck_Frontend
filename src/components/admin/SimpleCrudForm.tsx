@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, avisoProformas, type ConSincronizacion } from "@/lib/api";
 
 export function SimpleCrudForm({
   resource,
@@ -25,10 +25,14 @@ export function SimpleCrudForm({
     setError(null);
     setSubmitting(true);
     try {
-      if (id) {
-        await api.patch(`/${resource}/${id}`, { nombre });
-      } else {
-        await api.post(`/${resource}`, { nombre });
+      const respuesta = id
+        ? await api.patch<ConSincronizacion>(`/${resource}/${id}`, { nombre })
+        : await api.post<ConSincronizacion>(`/${resource}`, { nombre });
+      const aviso = avisoProformas(respuesta, "Cuando el sistema de proformas esté encendido, vuelve a guardar.");
+      if (aviso) {
+        setError(aviso);
+        setSubmitting(false);
+        return;
       }
       router.push(`/admin/${resource}`);
       router.refresh();

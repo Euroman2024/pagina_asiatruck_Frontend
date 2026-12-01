@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, avisoProformas, type ConSincronizacion } from "@/lib/api";
 import { ImagePicker } from "./ImagePicker";
 import type { Categoria } from "@/types/catalogo";
 
@@ -23,10 +23,14 @@ export function CategoriaForm({ id, initial }: { id?: string; initial?: Categori
     setSubmitting(true);
     try {
       const payload = { nombre, descripcion: descripcion.trim() || null, imagen };
-      if (id) {
-        await api.patch(`/categorias/${id}`, payload);
-      } else {
-        await api.post("/categorias", payload);
+      const respuesta = id
+        ? await api.patch<ConSincronizacion>(`/categorias/${id}`, payload)
+        : await api.post<ConSincronizacion>("/categorias", payload);
+      const aviso = avisoProformas(respuesta, "Cuando el sistema de proformas esté encendido, vuelve a guardar esta categoría.");
+      if (aviso) {
+        setError(aviso);
+        setSubmitting(false);
+        return;
       }
       router.push("/admin/categorias");
       router.refresh();

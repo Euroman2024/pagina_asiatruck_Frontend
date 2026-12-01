@@ -54,6 +54,21 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return JSON.parse(text) as T;
 }
 
+/** Resultado del envío al sistema de proformas que devuelven los cambios de catálogo del panel */
+export type ConSincronizacion = {
+  sincronizacionProformas?: { ok: boolean; error?: string; sinConexion?: boolean };
+};
+
+/**
+ * Aviso para el administrador cuando el cambio quedó en la web pero no llegó al sistema de proformas
+ * (los rechazos de proformas ya llegan como error y el cambio no se hace). null si todo fue bien.
+ */
+export function avisoProformas(respuesta: unknown, reintento: string): string | null {
+  const sync = (respuesta as ConSincronizacion | null)?.sincronizacionProformas;
+  if (!sync || sync.ok) return null;
+  return `El cambio se hizo en la página web, pero no llegó al sistema de proformas (${sync.error ?? "sin respuesta"}). ${reintento}`;
+}
+
 export const api = {
   get: <T>(path: string, init?: RequestInit) => apiFetch<T>(path, { ...init, method: "GET" }),
   post: <T>(path: string, body: unknown, init?: RequestInit) =>
