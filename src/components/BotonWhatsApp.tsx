@@ -11,7 +11,9 @@ import { enlaceWhatsApp } from "@/lib/whatsapp";
 export function BotonWhatsApp({ numero }: { numero: string }) {
   const ruta = usePathname();
   const enlace = enlaceWhatsApp(numero, "Hola Asiatruk, quisiera cotizar un repuesto.");
-  if (!enlace || ruta.startsWith("/admin")) return null;
+  // En la ficha de un repuesto ya está "Cotizar por WhatsApp" con el producto: un solo llamado a la acción
+  const fichaDeRepuesto = /^\/repuestos\/[^/]+$/.test(ruta);
+  if (!enlace || ruta.startsWith("/admin") || fichaDeRepuesto) return null;
 
   return (
     <a

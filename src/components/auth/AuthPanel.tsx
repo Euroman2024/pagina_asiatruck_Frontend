@@ -294,18 +294,25 @@ export function AuthPanel({
           />
         </label>
 
-        <label className="block">
-          <span className="mb-1.5 flex items-center justify-between text-sm font-medium text-zinc-700">
-            Contraseña
+        {/* La etiqueta y el botón van separados: un botón dentro de <label> se lee como parte del nombre del campo */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="auth-password" className="text-sm font-medium text-zinc-700">
+              Contraseña
+            </label>
             <button
               type="button"
               onClick={() => setVerPassword((v) => !v)}
-              className="text-xs font-semibold text-accent hover:text-accent-hover"
+              aria-controls="auth-password"
+              aria-pressed={verPassword}
+              aria-label={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              className="rounded px-1 py-1 text-xs font-semibold text-accent hover:text-accent-hover"
             >
               {verPassword ? "Ocultar" : "Mostrar"}
             </button>
-          </span>
+          </div>
           <input
+            id="auth-password"
             type={verPassword ? "text" : "password"}
             required
             minLength={6}
@@ -315,7 +322,7 @@ export function AuthPanel({
             className={inputClass}
           />
           {!esLogin ? <span className="mt-1 block text-xs text-zinc-500">Mínimo 6 caracteres.</span> : null}
-        </label>
+        </div>
 
         {!esLogin ? (
           <label className="block">
