@@ -5,6 +5,9 @@ import { Carousel } from "@/components/home/Carousel";
 import { HeroSlogans } from "@/components/home/HeroSlogans";
 import { HeroFinder } from "@/components/home/HeroFinder";
 import { FotoProducto } from "@/components/FotoProducto";
+import { MotorInteractivo } from "@/components/motor3d/MotorInteractivo";
+import { Revelar } from "@/components/efectos/Revelar";
+import { Contador } from "@/components/efectos/Contador";
 import type { Categoria, Marca, Modelo, Repuesto } from "@/types/catalogo";
 
 export const revalidate = 60;
@@ -106,15 +109,21 @@ export default async function Home() {
             {/* Stats */}
             <div className="mt-12 grid max-w-xl grid-cols-3 gap-6 border-t border-black/[.08] pt-8">
               <div>
-                <p className="text-3xl font-extrabold text-accent">{repuestos.length}+</p>
+                <p className="text-3xl font-extrabold text-accent">
+                  <Contador valor={repuestos.length} sufijo="+" />
+                </p>
                 <p className="text-sm text-zinc-600">Repuestos</p>
               </div>
               <div>
-                <p className="text-3xl font-extrabold text-accent">{marcas.length}</p>
+                <p className="text-3xl font-extrabold text-accent">
+                  <Contador valor={marcas.length} />
+                </p>
                 <p className="text-sm text-zinc-600">Marcas</p>
               </div>
               <div>
-                <p className="text-3xl font-extrabold text-accent">{categorias.length}</p>
+                <p className="text-3xl font-extrabold text-accent">
+                  <Contador valor={categorias.length} />
+                </p>
                 <p className="text-sm text-zinc-600">Categorías</p>
               </div>
             </div>
@@ -124,10 +133,13 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Motor 3D interactivo */}
+      <MotorInteractivo categorias={categorias.map(({ id, nombre }) => ({ id, nombre }))} />
+
       {/* Categorías */}
       {categorias.length > 0 ? (
         <section className="bg-surface">
-          <div className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
+          <Revelar className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
             <SectionTitle title={inicio.tituloCategorias} href="/categorias" linkLabel="Ver todas" />
 
             <div className="mt-6">
@@ -173,13 +185,13 @@ export default async function Home() {
                 })}
               </Carousel>
             </div>
-          </div>
+          </Revelar>
         </section>
       ) : null}
 
       {/* Repuestos destacados */}
       {destacados.length > 0 ? (
-        <section className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
+        <Revelar className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
           <SectionTitle title={inicio.tituloDestacados} href="/repuestos" linkLabel="Ver catálogo completo" />
 
           <div className="mt-6">
@@ -211,12 +223,12 @@ export default async function Home() {
               ))}
             </Carousel>
           </div>
-        </section>
+        </Revelar>
       ) : null}
 
       {/* Nosotros */}
       <section className="bg-surface">
-        <div className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
+        <Revelar className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
           <Link href="/nosotros" className="group block">
             <div className="rounded-2xl border border-primary/10 bg-white p-8 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent group-hover:shadow-xl group-hover:shadow-accent/20">
               <span className="mb-2 block h-1 w-10 rounded-full bg-accent" />
@@ -228,22 +240,25 @@ export default async function Home() {
               </span>
             </div>
           </Link>
-        </div>
+        </Revelar>
       </section>
 
-      {/* Marcas */}
+      {/* Marcas: aparecen una tras otra */}
       {marcas.length > 0 ? (
         <section className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
-          <SectionTitle title={inicio.tituloMarcas} href="/marcas" linkLabel="Ver todas" />
+          <Revelar>
+            <SectionTitle title={inicio.tituloMarcas} href="/marcas" linkLabel="Ver todas" />
+          </Revelar>
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-8">
-            {marcas.map((marca) => (
-              <Link
-                key={marca.id}
-                href={`/marcas/${marca.id}`}
-                className="flex h-24 items-center justify-center rounded-xl border border-primary/15 bg-white p-4 text-center font-semibold text-primary-dark shadow-sm transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:border-accent hover:bg-accent hover:text-accent-foreground hover:shadow-lg hover:shadow-accent/30"
-              >
-                {marca.nombre}
-              </Link>
+            {marcas.map((marca, i) => (
+              <Revelar key={marca.id} retraso={Math.min(i, 10) * 70}>
+                <Link
+                  href={`/marcas/${marca.id}`}
+                  className="flex h-24 items-center justify-center rounded-xl border border-primary/15 bg-white p-4 text-center font-semibold text-primary-dark shadow-sm transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:border-accent hover:bg-accent hover:text-accent-foreground hover:shadow-lg hover:shadow-accent/30"
+                >
+                  {marca.nombre}
+                </Link>
+              </Revelar>
             ))}
           </div>
         </section>
