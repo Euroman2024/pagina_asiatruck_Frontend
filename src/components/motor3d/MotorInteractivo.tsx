@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useMovimientoReducido } from "@/hooks/useMovimientoReducido";
 import { PIEZAS, PIEZA_POR_ID, normalizar, type IdPieza } from "./partes";
 
 // three.js solo se descarga en el navegador y cuando la sección se acerca a la pantalla
@@ -27,16 +28,6 @@ function Cargando() {
   );
 }
 
-const CONSULTA_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
-function suscribirMovimiento(avisar: () => void) {
-  const consulta = window.matchMedia(CONSULTA_MOVIMIENTO);
-  consulta.addEventListener("change", avisar);
-  return () => consulta.removeEventListener("change", avisar);
-}
-function movimientoReducido() {
-  return window.matchMedia(CONSULTA_MOVIMIENTO).matches;
-}
-
 function soportaWebGL() {
   try {
     const canvas = document.createElement("canvas");
@@ -55,7 +46,7 @@ export function MotorInteractivo({ categorias }: { categorias: CategoriaBasica[]
   const [cerca, setCerca] = useState(false); // ya se acercó una vez: se monta el 3D
   const [visible, setVisible] = useState(false); // está en pantalla: se dibuja
   const [webgl, setWebgl] = useState(true);
-  const reducido = useSyncExternalStore(suscribirMovimiento, movimientoReducido, () => false);
+  const reducido = useMovimientoReducido();
 
   const [seleccion, setSeleccion] = useState<IdPieza | null>(null);
   const [hover, setHover] = useState<IdPieza | null>(null);
@@ -118,7 +109,7 @@ export function MotorInteractivo({ categorias }: { categorias: CategoriaBasica[]
       <div className="relative mx-auto w-full max-w-[96rem] px-6 py-16 lg:px-10">
         <div className="max-w-2xl">
           <span className="mb-2 block h-1 w-10 rounded-full bg-accent" />
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Explora el motor de un camión</h2>
+          <h2 className="text-3xl font-bold sm:text-4xl">Explora el motor de un camión</h2>
           <p className="mt-3 text-white/70">
             Gíralo, enciéndelo y desármalo. Toca cualquier pieza para ver qué hace y encontrar sus repuestos.
           </p>

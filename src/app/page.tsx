@@ -108,7 +108,7 @@ export default async function Home() {
                 <HeroSlogans slogans={inicio.slogans} className="text-accent" />
               </div>
             ) : null}
-            <h1 className="mt-5 max-w-3xl text-4xl font-extrabold leading-tight tracking-tight text-primary-dark sm:text-5xl">
+            <h1 className="mt-5 max-w-3xl text-4xl font-extrabold leading-tight tracking-[-0.01em] text-primary-dark sm:text-5xl">
               <TituloPortada titulo={inicio.titulo} resaltado={inicio.tituloResaltado} />
             </h1>
             <p className="mt-4 max-w-xl text-lg text-zinc-600">{inicio.subtitulo}</p>
@@ -231,7 +231,7 @@ export default async function Home() {
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-sm text-zinc-400">
+                      <div className="flex h-full w-full items-center justify-center text-sm text-zinc-600">
                         Sin foto
                       </div>
                     )}

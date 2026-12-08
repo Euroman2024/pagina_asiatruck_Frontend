@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import type { ContenidoSitio } from "@/lib/contenido";
+import { enlaceWhatsApp, numeroWhatsApp } from "@/lib/whatsapp";
 
 const linkClass = "transition-colors hover:text-accent";
 
@@ -42,12 +43,12 @@ export function Footer({ contacto }: { contacto: ContenidoSitio["contacto"] }) {
                 {contacto.whatsapp ? (
                   <p>
                     <a
-                      href={`https://wa.me/${contacto.whatsapp}`}
+                      href={enlaceWhatsApp(contacto.whatsapp) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={linkClass}
                     >
-                      WhatsApp: +{contacto.whatsapp}
+                      WhatsApp: +{numeroWhatsApp(contacto.whatsapp)}
                     </a>
                   </p>
                 ) : null}
