@@ -11,7 +11,12 @@ import type { Marca } from "@/types/catalogo";
 // Si se cambia, actualizar los "top" sticky del panel admin y del panel de filtros.
 
 export async function Header() {
-  const marcas = await api.get<Marca[]>("/marcas");
+  // El header está en el layout de todo el sitio: si el backend no responde, el menú de marcas
+  // queda vacío pero la página se muestra (antes se caía el sitio entero con error 500)
+  const marcas = await api.get<Marca[]>("/marcas").catch((error: unknown) => {
+    console.error("No se pudieron cargar las marcas del menú:", error);
+    return [] as Marca[];
+  });
 
   return (
     <header className="sticky top-0 z-50 border-b-[3px] border-primary-hover bg-primary shadow-[0_6px_20px_-6px_rgba(0,0,0,0.35)]">

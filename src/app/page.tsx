@@ -39,14 +39,29 @@ function SectionTitle({ title, href, linkLabel }: { title: string; href: string;
   );
 }
 
+/** Lista del catálogo; null si el backend no responde (la portada se muestra igual, sin esos datos) */
+async function cargarLista<T>(ruta: string): Promise<T[] | null> {
+  try {
+    return await api.get<T[]>(ruta);
+  } catch (error) {
+    console.error(`No se pudo cargar ${ruta}:`, error);
+    return null;
+  }
+}
+
 export default async function Home() {
-  const [repuestos, categorias, marcas, modelos, { inicio }] = await Promise.all([
-    api.get<Repuesto[]>("/repuestos"),
-    api.get<Categoria[]>("/categorias"),
-    api.get<Marca[]>("/marcas"),
-    api.get<Modelo[]>("/modelos"),
+  const [listaRepuestos, listaCategorias, listaMarcas, listaModelos, { inicio }] = await Promise.all([
+    cargarLista<Repuesto>("/repuestos"),
+    cargarLista<Categoria>("/categorias"),
+    cargarLista<Marca>("/marcas"),
+    cargarLista<Modelo>("/modelos"),
     getContenido(),
   ]);
+  const catalogoNoDisponible = [listaRepuestos, listaCategorias, listaMarcas, listaModelos].some((l) => l === null);
+  const repuestos = listaRepuestos ?? [];
+  const categorias = listaCategorias ?? [];
+  const marcas = listaMarcas ?? [];
+  const modelos = listaModelos ?? [];
 
   const destacados = [...repuestos]
     .sort((a, b) => new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime())
@@ -65,6 +80,12 @@ export default async function Home() {
 
   return (
     <main className="flex flex-1 flex-col">
+      {catalogoNoDisponible ? (
+        <div role="status" className="border-b border-amber-300 bg-amber-50 px-6 py-3 text-center text-sm text-amber-900">
+          El catálogo no está disponible en este momento. Inténtalo de nuevo en unos minutos.
+        </div>
+      ) : null}
+
       {/* Hero: fondo claro para contrastar con el header rojo */}
       <section className="relative overflow-hidden bg-white">
         {/* Panel rojo a la derecha con un solo corte diagonal, como la "A" del logo */}
