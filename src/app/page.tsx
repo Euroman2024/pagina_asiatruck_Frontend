@@ -5,21 +5,35 @@ import { Carousel } from "@/components/home/Carousel";
 import { HeroSlogans } from "@/components/home/HeroSlogans";
 import { HeroFinder } from "@/components/home/HeroFinder";
 import { FotoProducto } from "@/components/FotoProducto";
-import { MotorInteractivo } from "@/components/motor3d/MotorInteractivo";
+import { MotorHero } from "@/components/motor3d/MotorHero";
 import { Revelar } from "@/components/efectos/Revelar";
 import { Contador } from "@/components/efectos/Contador";
+import { Tarjeta3D } from "@/components/efectos/Tarjeta3D";
 import type { Categoria, Marca, Modelo, Repuesto } from "@/types/catalogo";
 
 export const revalidate = 60;
 
+/** Retraso de cada elemento en la cascada de apertura de la portada (clase .entrada-portada) */
+function retraso(ms: number) {
+  return { "--retraso": `${ms}ms` } as React.CSSProperties;
+}
+
 /** Título de la portada, con la parte resaltada en rojo si aparece dentro del título. */
-function TituloPortada({ titulo, resaltado }: { titulo: string; resaltado: string }) {
+function TituloPortada({
+  titulo,
+  resaltado,
+  claseResaltado = "text-accent",
+}: {
+  titulo: string;
+  resaltado: string;
+  claseResaltado?: string;
+}) {
   const inicio = resaltado ? titulo.indexOf(resaltado) : -1;
   if (inicio === -1) return <>{titulo}</>;
   return (
     <>
       {titulo.slice(0, inicio)}
-      <span className="text-accent">{resaltado}</span>
+      <span className={claseResaltado}>{resaltado}</span>
       {titulo.slice(inicio + resaltado.length)}
     </>
   );
@@ -87,75 +101,89 @@ export default async function Home() {
       ) : null}
 
       {/* Hero: fondo claro para contrastar con el header rojo */}
-      <section className="relative overflow-hidden bg-white">
-        {/* Panel rojo a la derecha con un solo corte diagonal, como la "A" del logo */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] lg:block">
+      {/* Portada: estudio oscuro con el motor 3D a la derecha (una sola escena 3D en toda la página) */}
+      <section className="relative overflow-hidden bg-primary-dark pb-28 text-white">
+        {/* Fondo: brillo rojo detrás del motor y cuadrícula técnica tenue */}
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="absolute right-[-10%] top-[10%] h-[44rem] w-[44rem] rounded-full bg-primary/30 blur-[140px]" />
+          <div className="absolute -left-40 bottom-0 h-80 w-80 rounded-full bg-primary/15 blur-[120px]" />
           <div
-            className="absolute inset-0 bg-primary/15"
-            style={{ clipPath: "polygon(22% 0, 100% 0, 100% 100%, 0 100%)" }}
-          />
-          <div
-            className="absolute inset-y-0 right-0 w-[92%] bg-gradient-to-br from-primary to-primary-hover"
-            style={{ clipPath: "polygon(22% 0, 100% 0, 100% 100%, 0 100%)" }}
+            className="absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)",
+              backgroundSize: "56px 56px",
+              maskImage: "radial-gradient(ellipse at 65% 45%, black 20%, transparent 70%)",
+            }}
           />
         </div>
 
-        <div className="relative mx-auto grid max-w-[96rem] items-center gap-12 px-6 py-16 sm:py-20 lg:grid-cols-[1fr_26rem] lg:px-10">
+        <div className="relative mx-auto grid max-w-[96rem] items-center gap-6 px-6 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-4 lg:px-10">
           <div>
             {inicio.slogans.length > 0 ? (
-              <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/5 px-4 py-1.5">
-                <span className="h-2 w-2 rounded-full bg-accent" aria-hidden />
-                <HeroSlogans slogans={inicio.slogans} className="text-accent" />
+              <div
+                className="entrada-portada inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.06] px-4 py-1.5"
+                style={retraso(100)}
+              >
+                <span className="h-2 w-2 rounded-full bg-[#ff5a52]" aria-hidden />
+                <HeroSlogans slogans={inicio.slogans} className="text-[#ff8a80]" />
               </div>
             ) : null}
-            <h1 className="mt-5 max-w-3xl text-4xl font-extrabold leading-tight tracking-[-0.01em] text-primary-dark sm:text-5xl">
-              <TituloPortada titulo={inicio.titulo} resaltado={inicio.tituloResaltado} />
+            <h1
+              className="entrada-portada mt-5 text-4xl font-extrabold leading-[1.1] tracking-[-0.01em] sm:text-5xl xl:text-6xl"
+              style={retraso(250)}
+            >
+              <TituloPortada titulo={inicio.titulo} resaltado={inicio.tituloResaltado} claseResaltado="text-[#ff5a52]" />
             </h1>
-            <p className="mt-4 max-w-xl text-lg text-zinc-600">{inicio.subtitulo}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <p className="entrada-portada mt-5 max-w-xl text-lg text-white/75" style={retraso(450)}>
+              {inicio.subtitulo}
+            </p>
+            <div className="entrada-portada mt-8 flex flex-wrap gap-3" style={retraso(650)}>
               <Link
                 href="/repuestos"
-                className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-7 text-sm font-bold text-accent-foreground shadow-lg shadow-accent/30 transition-all hover:scale-105 hover:bg-accent-hover"
+                className="inline-flex h-12 items-center justify-center rounded-full bg-accent px-7 text-sm font-bold text-accent-foreground shadow-lg shadow-accent/40 transition-colors duration-200 hover:bg-accent-hover"
               >
                 Ver catálogo
               </Link>
               <Link
                 href="/categorias"
-                className="inline-flex h-12 items-center justify-center rounded-full border-2 border-primary-dark/15 px-7 text-sm font-semibold text-primary-dark transition-colors hover:border-accent hover:text-accent"
+                className="inline-flex h-12 items-center justify-center rounded-full border-2 border-white/25 px-7 text-sm font-semibold text-white transition-colors duration-200 hover:border-white hover:bg-white/10"
               >
                 Ver categorías
               </Link>
             </div>
 
-            {/* Stats */}
-            <div className="mt-12 grid max-w-xl grid-cols-3 gap-6 border-t border-black/[.08] pt-8">
+            {/* Cifras */}
+            <div className="entrada-portada mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-7" style={retraso(850)}>
               <div>
-                <p className="text-3xl font-extrabold text-accent">
+                <p className="font-heading text-3xl font-bold">
                   <Contador valor={repuestos.length} sufijo="+" />
                 </p>
-                <p className="text-sm text-zinc-600">Repuestos</p>
+                <p className="text-sm text-white/65">Repuestos</p>
               </div>
               <div>
-                <p className="text-3xl font-extrabold text-accent">
+                <p className="font-heading text-3xl font-bold">
                   <Contador valor={marcas.length} />
                 </p>
-                <p className="text-sm text-zinc-600">Marcas</p>
+                <p className="text-sm text-white/65">Marcas</p>
               </div>
               <div>
-                <p className="text-3xl font-extrabold text-accent">
+                <p className="font-heading text-3xl font-bold">
                   <Contador valor={categorias.length} />
                 </p>
-                <p className="text-sm text-zinc-600">Categorías</p>
+                <p className="text-sm text-white/65">Categorías</p>
               </div>
             </div>
           </div>
 
-          <HeroFinder marcas={marcas} modelos={modelos} categorias={categorias} />
+          <MotorHero categorias={categorias.map(({ id, nombre }) => ({ id, nombre }))} />
         </div>
       </section>
 
-      {/* Motor 3D interactivo */}
-      <MotorInteractivo categorias={categorias.map(({ id, nombre }) => ({ id, nombre }))} />
+      {/* Buscador por camión: se monta sobre el borde inferior de la portada */}
+      <div className="relative z-10 mx-auto -mt-20 w-full max-w-[96rem] px-6 lg:px-10">
+        <HeroFinder marcas={marcas} modelos={modelos} categorias={categorias} />
+      </div>
 
       {/* Categorías */}
       {categorias.length > 0 ? (
@@ -168,10 +196,10 @@ export default async function Home() {
                 {categorias.map((categoria) => {
                   const info = categoriaInfo.get(categoria.id);
                   return (
+                    <Tarjeta3D key={categoria.id} className="h-56 w-52 shrink-0 snap-start rounded-xl">
                     <Link
-                      key={categoria.id}
                       href={`/categorias/${categoria.id}`}
-                      className="group relative h-56 w-52 shrink-0 snap-start overflow-hidden rounded-xl border border-primary/10 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/20"
+                      className="group relative block h-full w-full overflow-hidden rounded-xl border border-primary/10 bg-white shadow-sm transition-shadow duration-300 hover:shadow-2xl hover:shadow-primary/30"
                     >
                       {/* El degradado queda debajo: se ve si no hay foto o si es muy pequeña para fondo */}
                       <div className="absolute inset-0 bg-gradient-to-br from-primary to-primary-dark" />
@@ -202,6 +230,7 @@ export default async function Home() {
                         </span>
                       </div>
                     </Link>
+                    </Tarjeta3D>
                   );
                 })}
               </Carousel>
@@ -218,10 +247,10 @@ export default async function Home() {
           <div className="mt-6">
             <Carousel autoPlay intervalMs={2800} scrollAmount={304}>
               {destacados.map((repuesto) => (
+                <Tarjeta3D key={repuesto.id} className="w-72 shrink-0 snap-start rounded-lg">
                 <Link
-                  key={repuesto.id}
                   href={`/repuestos/${repuesto.id}`}
-                  className="group block w-72 shrink-0 snap-start rounded-lg border border-primary/10 bg-white p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-xl hover:shadow-accent/20"
+                  className="group block h-full rounded-lg border border-primary/10 bg-white p-4 shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-accent hover:shadow-2xl hover:shadow-accent/25"
                 >
                   <div className="aspect-square overflow-hidden rounded-md bg-surface">
                     {repuesto.imagenes[0] ? (
@@ -241,6 +270,7 @@ export default async function Home() {
                   </p>
                   <p className="text-lg font-bold text-primary">${Number(repuesto.precio).toFixed(2)}</p>
                 </Link>
+                </Tarjeta3D>
               ))}
             </Carousel>
           </div>
@@ -250,8 +280,9 @@ export default async function Home() {
       {/* Nosotros */}
       <section className="bg-surface">
         <Revelar className="mx-auto w-full max-w-[96rem] px-6 lg:px-10 py-14">
+          <Tarjeta3D className="rounded-2xl" inclinacion={3}>
           <Link href="/nosotros" className="group block">
-            <div className="rounded-2xl border border-primary/10 bg-white p-8 shadow-sm transition-all duration-300 group-hover:-translate-y-1 group-hover:border-accent group-hover:shadow-xl group-hover:shadow-accent/20">
+            <div className="rounded-2xl border border-primary/10 bg-white p-8 shadow-sm transition-[border-color,box-shadow] duration-300 group-hover:border-accent group-hover:shadow-2xl group-hover:shadow-accent/20">
               <span className="mb-2 block h-1 w-10 rounded-full bg-accent" />
               <h2 className="text-2xl font-bold text-primary-dark">{inicio.nosotrosTitulo}</h2>
               <p className="mt-3 max-w-2xl whitespace-pre-line text-zinc-600">{inicio.nosotrosResumen}</p>
@@ -261,6 +292,7 @@ export default async function Home() {
               </span>
             </div>
           </Link>
+          </Tarjeta3D>
         </Revelar>
       </section>
 
@@ -273,12 +305,14 @@ export default async function Home() {
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-8">
             {marcas.map((marca, i) => (
               <Revelar key={marca.id} retraso={Math.min(i, 10) * 70}>
-                <Link
-                  href={`/marcas/${marca.id}`}
-                  className="flex h-24 items-center justify-center rounded-xl border border-primary/15 bg-white p-4 text-center font-semibold text-primary-dark shadow-sm transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:border-accent hover:bg-accent hover:text-accent-foreground hover:shadow-lg hover:shadow-accent/30"
-                >
-                  {marca.nombre}
-                </Link>
+                <Tarjeta3D className="rounded-xl" inclinacion={14}>
+                  <Link
+                    href={`/marcas/${marca.id}`}
+                    className="flex h-24 items-center justify-center rounded-xl border border-primary/15 bg-white p-4 text-center font-semibold text-primary-dark shadow-sm transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-foreground hover:shadow-xl hover:shadow-accent/30"
+                  >
+                    {marca.nombre}
+                  </Link>
+                </Tarjeta3D>
               </Revelar>
             ))}
           </div>

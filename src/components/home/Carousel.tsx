@@ -61,7 +61,7 @@ export function Carousel({
     >
       <div
         ref={scrollerRef}
-        className={`no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto py-2 ${reducido ? "" : "scroll-smooth"}`}
+        className={`no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 py-5 ${reducido ? "" : "scroll-smooth"}`}
       >
         {children}
       </div>

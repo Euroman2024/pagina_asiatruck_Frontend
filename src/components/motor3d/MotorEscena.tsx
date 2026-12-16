@@ -46,6 +46,12 @@ export interface MotorEscenaProps {
   activo: boolean;
   /** Cambia para volver la cámara a su posición inicial */
   reinicio: number;
+  /** Transición de apertura: las piezas llegan volando desde todos lados y se ensamblan */
+  entrada?: boolean;
+  /** Pantalla táctil: el dedo desplaza la página (se gira con los botones) */
+  tactil?: boolean;
+  /** Giro pedido con los botones: cada cambio de `id` gira la cámara `angulo` radianes */
+  giro?: { id: number; angulo: number };
 }
 
 // ───────────── Materiales: colores de un motor real ─────────────
@@ -77,10 +83,13 @@ const X_CORREA = -3.42;
 /** Cámara inicial y distancia al centro del motor armado en pantalla ancha */
 const CAMARA: [number, number, number] = [7, 5.2, 12];
 const DISTANCIA = Math.hypot(CAMARA[0], CAMARA[1] - 0.2, CAMARA[2]);
+const EJE_Y = new Vector3(0, 1, 0);
 
 interface EstadoMotor {
   explosion: RefObject<number>;
   angulo: RefObject<number>;
+  entrada: boolean;
+  inicioEntrada: RefObject<number | null>;
   seleccion: IdPieza | null;
   hover: IdPieza | null;
   setHover: (id: IdPieza | null) => void;
@@ -105,7 +114,7 @@ export default function MotorEscena(props: MotorEscenaProps) {
       camera={{ position: CAMARA, fov: 36 }}
       gl={{ antialias: true, alpha: true }}
       onPointerMissed={() => props.onSeleccionar(null)}
-      style={{ touchAction: "none" }}
+      style={{ touchAction: props.tactil ? "pan-y" : "none" }}
     >
       <Escena {...props} />
     </Canvas>
@@ -156,8 +165,23 @@ function crearTexturaAletas() {
 
 // ───────────── Escena ─────────────
 
-function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, reducido, reinicio }: MotorEscenaProps) {
+function Escena({
+  seleccion,
+  onSeleccionar,
+  onHover,
+  explosionado,
+  encendido,
+  reducido,
+  reinicio,
+  entrada = false,
+  tactil = false,
+  giro,
+}: MotorEscenaProps) {
   const explosion = useRef(0);
+  /** Segundo del reloj de la escena en que empieza la transición de apertura (null: aún no) */
+  const inicioEntrada = useRef<number | null>(null);
+  const paralaje = useRef<Group>(null);
+  const giroPendiente = useRef(0);
   const angulo = useRef(0);
   const velocidad = useRef(0);
   const controles = useRef<OrbitControlsImpl>(null);
@@ -175,15 +199,35 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
     [texturas],
   );
 
-  // Animaciones suaves: separación de piezas, revoluciones y distancia de la cámara
-  useFrame(({ camera, size }, dt) => {
+  // Animaciones suaves: separación de piezas, revoluciones, paralaje y distancia de la cámara
+  useFrame(({ camera, size, pointer, clock }, dt) => {
     const paso = Math.min(dt, 0.05);
-    explosion.current += ((explosionado ? 1 : 0) - explosion.current) * Math.min(1, paso * 4);
+    // La apertura arranca con el primer cuadro dibujado (un respiro para que la página termine de pintar)
+    if (inicioEntrada.current === null) inicioEntrada.current = clock.elapsedTime + 0.35;
+    explosion.current += ((explosionado ? 1 : 0) - explosion.current) * Math.min(1, paso * 2.6);
     velocidad.current += ((encendido ? 9 : 0) - velocidad.current) * Math.min(1, paso * 1.5);
     angulo.current += velocidad.current * paso;
 
-    // Se aleja al desarmar (las piezas ocupan más) y en pantallas angostas (celular vertical)
+    // El motor se inclina un poco hacia el puntero (solo con mouse y sin "reducir movimiento")
+    const grupo = paralaje.current;
+    if (grupo) {
+      const activo = !reducido && !tactil;
+      const objetivoY = activo ? pointer.x * 0.22 : 0;
+      const objetivoX = activo ? -pointer.y * 0.08 : 0;
+      grupo.rotation.y += (objetivoY - grupo.rotation.y) * Math.min(1, paso * 3);
+      grupo.rotation.x += (objetivoX - grupo.rotation.x) * Math.min(1, paso * 3);
+    }
+
     const objetivo = controles.current?.target;
+    if (objetivo && Math.abs(giroPendiente.current) > 0.0005) {
+      // Giro pedido con los botones: se reparte en varios cuadros para que se vea suave
+      const parte = giroPendiente.current * Math.min(1, paso * 6);
+      giroPendiente.current -= parte;
+      const desde = camera.position.clone().sub(objetivo).applyAxisAngle(EJE_Y, parte);
+      camera.position.copy(objetivo).add(desde);
+      controles.current?.update();
+    }
+    // Se aleja al desarmar (las piezas ocupan más) y en pantallas angostas (celular vertical)
     if (objetivo) {
       const aspecto = size.width / size.height;
       const deseada = DISTANCIA * (1 + 0.32 * explosion.current) * Math.max(1, 1.35 / aspecto);
@@ -198,6 +242,10 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
     controles.current?.reset();
   }, [reinicio]);
 
+  useEffect(() => {
+    if (giro) giroPendiente.current += giro.angulo;
+  }, [giro]);
+
   // Cursor de "mano" sobre las piezas
   useEffect(() => {
     document.body.style.cursor = hover ? "pointer" : "";
@@ -210,6 +258,8 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
     () => ({
       explosion,
       angulo,
+      entrada,
+      inicioEntrada,
       seleccion,
       hover,
       setHover: (id) => {
@@ -218,7 +268,7 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
       },
       onSeleccionar,
     }),
-    [seleccion, hover, onHover, onSeleccionar],
+    [entrada, seleccion, hover, onHover, onSeleccionar],
   );
 
   return (
@@ -249,7 +299,10 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
           shadow-camera-far={30}
         />
         <directionalLight position={[-9, 4, -6]} intensity={0.55} color="#dfe7ff" />
+        {/* Contraluz rojo tenue: separa el motor del fondo oscuro, como en una foto de estudio */}
+        <directionalLight position={[-2, 3, -10]} intensity={0.7} color="#ff5a4a" />
 
+        <group ref={paralaje}>
         <group position={[0.6, 0, 0]}>
           <Radiador />
           <Ventilador />
@@ -268,6 +321,7 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
           <Arranque />
           <Volante />
         </group>
+        </group>
 
         <ContactShadows position={[0, -3.6, 0]} scale={20} far={5} blur={2.8} opacity={0.55} color="#000000" />
 
@@ -276,6 +330,7 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
           target={[0, 0.2, 0]}
           enablePan={false}
           enableZoom={false}
+          enableRotate={!tactil}
           enableDamping
           dampingFactor={0.08}
           minPolarAngle={0.35}
@@ -291,15 +346,64 @@ function Escena({ seleccion, onSeleccionar, onHover, explosionado, encendido, re
 
 // ───────────── Pieza seleccionable y materiales ─────────────
 
+// ───────────── Transición de apertura ─────────────
+
+/**
+ * Cómo llega cada pieza al abrir la página: en orden de armado (primero el bloque, al final los
+ * accesorios), desde fuera de la pantalla y por su lado natural, girando en el aire.
+ */
+const APERTURA: Record<IdPieza, { orden: number; desde: V3; giro: V3 }> = {
+  bloque: { orden: 0, desde: [0, -9, 0], giro: [0, 0.6, 0] },
+  ciguenal: { orden: 1, desde: [0, -10, 4], giro: [2.5, 0, 0] },
+  pistones: { orden: 2, desde: [0, 10, 0], giro: [0, 1.2, 0] },
+  carter: { orden: 3, desde: [0, -11, -3], giro: [0.5, 0, 0.4] },
+  culata: { orden: 4, desde: [-4, 10, 3], giro: [0, 0, -0.6] },
+  tapa: { orden: 5, desde: [4, 12, -3], giro: [0.4, 0, 0.7] },
+  inyeccion: { orden: 6, desde: [-3, 11, -8], giro: [0, 1, 0] },
+  escape: { orden: 7, desde: [3, 5, 11], giro: [0, -0.8, 0] },
+  turbo: { orden: 8, desde: [7, 9, 10], giro: [1.6, 0.8, 0] },
+  filtroAire: { orden: 9, desde: [12, 6, 7], giro: [0, 0, 1] },
+  filtroAceite: { orden: 10, desde: [-5, -7, -11], giro: [1, 0, 1] },
+  volante: { orden: 11, desde: [13, -2, 2], giro: [3, 0, 0] },
+  arranque: { orden: 12, desde: [10, -7, -9], giro: [1.2, 0, 0] },
+  alternador: { orden: 13, desde: [-10, 7, 9], giro: [1.4, 0, 0] },
+  ventilador: { orden: 14, desde: [-12, 4, -3], giro: [3, 0, 0] },
+  radiador: { orden: 15, desde: [-15, 1, 5], giro: [0, 0.8, 0] },
+};
+const RETRASO_ENTRE_PIEZAS = 0.11; // segundos
+const DURACION_PIEZA = 1.05;
+
+/** Llega rápido, se pasa un poco y vuelve: se siente como una pieza que encaja */
+function encajar(t: number) {
+  const k = 1.5;
+  const x = t - 1;
+  return 1 + (k + 1) * x * x * x + k * x * x;
+}
+
 /** Grupo seleccionable: se separa en la vista explosionada y se resalta al pasar o tocar */
 function Pieza({ id, children }: { id: IdPieza; children: ReactNode }) {
-  const { explosion, seleccion, hover, setHover, onSeleccionar } = useMotor();
+  const { explosion, entrada, inicioEntrada, seleccion, hover, setHover, onSeleccionar } = useMotor();
   const grupo = useRef<Group>(null);
   const [sx, sy, sz] = PIEZA_POR_ID[id].separacion;
+  const apertura = APERTURA[id];
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
+    const g = grupo.current;
+    if (!g) return;
     const e = explosion.current;
-    grupo.current?.position.set(sx * e, sy * e, sz * e);
+
+    // Avance de la llegada de esta pieza: 0 = todavía fuera de la pantalla, 1 = en su lugar
+    let resto = 0;
+    const inicio = inicioEntrada.current;
+    if (entrada && inicio !== null) {
+      const t = (clock.elapsedTime - inicio - apertura.orden * RETRASO_ENTRE_PIEZAS) / DURACION_PIEZA;
+      resto = t <= 0 ? 1 : t >= 1 ? 0 : 1 - encajar(t);
+    }
+    const [dx, dy, dz] = apertura.desde;
+    const [gx, gy, gz] = apertura.giro;
+    g.position.set(sx * e + dx * resto, sy * e + dy * resto, sz * e + dz * resto);
+    g.rotation.set(gx * resto, gy * resto, gz * resto);
+    g.visible = resto < 0.999; // antes de su turno no se ve (evita que asome por un borde)
   });
 
   const estado = useMemo(

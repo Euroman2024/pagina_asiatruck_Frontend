@@ -1,6 +1,6 @@
 /**
  * Número en el formato que exige wa.me: código de país y sin el 0 inicial.
- * Acepta como lo escriba el administrador: "0978954385", "+593 97 895 4385", "593978954385".
+ * Acepta como lo escriba el administrador: "0991234567", "+593 99 123 4567", "593991234567".
  * Un número local de Ecuador (0 + 9 dígitos) se convierte a 593 + 9 dígitos. "" si no hay número.
  */
 export function numeroWhatsApp(numero: string | null | undefined): string {
