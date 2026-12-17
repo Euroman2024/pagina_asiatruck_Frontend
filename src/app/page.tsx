@@ -13,6 +13,25 @@ import type { Categoria, Marca, Modelo, Repuesto } from "@/types/catalogo";
 
 export const revalidate = 60;
 
+/**
+ * Columnas de la cuadrícula de marcas en tablet y escritorio para que no quede una fila a medias:
+ * se elige la cantidad de columnas que divide justo el número de marcas (10 → 2 y 5, 12 → 4 y 6,
+ * 9 → 3 y 3); si ninguna lo divide, la que deja la última fila más llena. Clases completas para Tailwind.
+ */
+function columnasMarcas(cantidad: number) {
+  const elegir = (opciones: number[]) =>
+    opciones.find((c) => cantidad % c === 0) ??
+    opciones.reduce((mejor, c) => (cantidad % c > cantidad % mejor ? c : mejor));
+  const tablet: Record<number, string> = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" };
+  const escritorio: Record<number, string> = {
+    3: "lg:grid-cols-3",
+    4: "lg:grid-cols-4",
+    5: "lg:grid-cols-5",
+    6: "lg:grid-cols-6",
+  };
+  return `${tablet[elegir([4, 3, 2])]} ${escritorio[elegir([5, 6, 4, 3])]}`;
+}
+
 /** Retraso de cada elemento en la cascada de apertura de la portada (clase .entrada-portada) */
 function retraso(ms: number) {
   return { "--retraso": `${ms}ms` } as React.CSSProperties;
@@ -302,15 +321,26 @@ export default async function Home() {
           <Revelar>
             <SectionTitle title={inicio.tituloMarcas} href="/marcas" linkLabel="Ver todas" />
           </Revelar>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-8">
+          {/* Columnas elegidas según la cantidad de marcas para que todas las filas queden completas */}
+          <div className={`mt-8 grid grid-cols-2 gap-5 ${columnasMarcas(marcas.length)}`}>
             {marcas.map((marca, i) => (
-              <Revelar key={marca.id} retraso={Math.min(i, 10) * 70}>
-                <Tarjeta3D className="rounded-xl" inclinacion={14}>
+              <Revelar
+                key={marca.id}
+                retraso={Math.min(i, 10) * 70}
+                // En celular (2 columnas), si son impares la última ocupa toda la fila
+                className={marcas.length % 2 === 1 && i === marcas.length - 1 ? "col-span-2 sm:col-span-1" : "h-full"}
+              >
+                <Tarjeta3D className="h-full rounded-2xl" inclinacion={12}>
                   <Link
                     href={`/marcas/${marca.id}`}
-                    className="flex h-24 items-center justify-center rounded-xl border border-primary/15 bg-white p-4 text-center font-semibold text-primary-dark shadow-sm transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-foreground hover:shadow-xl hover:shadow-accent/30"
+                    className="group flex h-36 flex-col items-center justify-center gap-2 rounded-2xl border border-primary/15 bg-white p-6 text-center shadow-sm transition-colors duration-300 hover:border-accent hover:bg-accent hover:shadow-xl hover:shadow-accent/30 sm:h-40"
                   >
-                    {marca.nombre}
+                    <span className="font-heading text-xl font-bold text-primary-dark transition-colors duration-300 group-hover:text-accent-foreground sm:text-2xl">
+                      {marca.nombre}
+                    </span>
+                    <span className="text-sm font-semibold text-accent transition-colors duration-300 group-hover:text-accent-foreground">
+                      Ver repuestos →
+                    </span>
                   </Link>
                 </Tarjeta3D>
               </Revelar>
